@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Alertas</title>
+    <style>
+        body {
+            background: transparent;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+        }
+        #alert-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            background: rgba(15, 15, 25, 0.9);
+            border: 3px solid #9146FF;
+            border-radius: 18px;
+            padding: 24px 36px;
+            color: #fff;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        #alert-box img {
+            max-width: 240px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+        }
+        #alert-title {
+            font-size: 26px;
+            font-weight: 800;
+            color: #ffd166;
+        }
+        #alert-msg {
+            font-size: 18px;
+            margin-top: 6px;
+            color: #eaeaea;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.7); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div id="alert-box">
+        <img id="alert-img" src="" alt="">
+        <div id="alert-title"></div>
+        <div id="alert-msg"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const queue = [];
+        let showing = false;
+
+        socket.on('new_alert', (data) => {
+            queue.push(data);
+            processQueue();
+        });
+
+        function processQueue() {
+            if (showing || queue.length === 0) return;
+            showing = true;
+            const alert = queue.shift();
+
+            const box = document.getElementById('alert-box');
+            document.getElementById('alert-img').src = alert.image;
+            document.getElementById('alert-title').textContent = `${alert.user} canjeó ${alert.reward}`;
+            document.getElementById('alert-msg').textContent = alert.message || '';
+
+            box.style.display = 'flex';
+
+            setTimeout(() => {
+                box.style.display = 'none';
+                showing = false;
+                processQueue();
+            }, alert.duration || 5000);
+        }
+    </script>
+</body>
+</html>

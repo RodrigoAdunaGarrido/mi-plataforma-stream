@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Control Unificado</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #141418; color: #fff; padding: 30px; max-width: 760px; margin: auto; }
+        .card { background: #1f1f26; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        h1 { font-size: 24px; margin-bottom: 18px; }
+        h2 { margin-top: 0; font-size: 18px; color: #ffd166; }
+        input, select, button { padding: 10px; border-radius: 8px; border: none; margin: 5px 0; font-size: 14px; box-sizing: border-box; }
+        .full { width: 100%; }
+        button { background: #9146FF; color: #fff; font-weight: bold; cursor: pointer; margin-top: 8px; }
+        button:hover { opacity: 0.9; }
+        .btn-danger { background: #e63946; margin-top: 0; padding: 8px 12px; }
+        .btn-secondary { background: #2a9d8f; }
+        .btn-connect { background: #2a9d8f; margin-top: 0; white-space: nowrap; }
+        .btn-disconnect { background: #e63946; margin-top: 0; white-space: nowrap; }
+        .platform-row { display: flex; gap: 10px; align-items: center; background: #17171d; padding: 12px; border-radius: 10px; margin-bottom: 10px; }
+        .platform-row .name { width: 145px; font-weight: 700; font-size: 14px; }
+        .platform-row input { flex: 1; margin: 0; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #555; flex-shrink: 0; }
+        .status-dot.on { background: #53fc18; box-shadow: 0 0 8px #53fc18; }
+        .wheel-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .wheel-row input[type="text"] { flex: 1; }
+        .wheel-row input[type="color"] { width: 48px; height: 38px; padding: 2px; cursor: pointer; }
+        code { background: #111; padding: 6px 8px; border-radius: 4px; color: #53fc18; display: block; margin-top: 4px; word-break: break-all; font-size: 13px; }
+        p { margin: 10px 0 4px; font-size: 14px; }
+        small { color: #aaa; display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>🎛️ Panel de Control de tu Plataforma</h1>
+
+    <!-- 1. CONEXIONES POR PLATAFORMA -->
+    <div class="card">
+        <h2>🔌 Conectar Plataformas</h2>
+        <small>Conecta solo las plataformas donde vayas a transmitir hoy. Todo se unifica en una sola URL de chat.</small>
+
+        <div class="platform-row">
+            <span class="status-dot" id="dot-twitch"></span>
+            <span class="name">🟣 Twitch</span>
+            <input id="in-twitch" type="text" placeholder="Tu usuario de Twitch (sin @)">
+            <button id="btn-twitch" class="btn-connect" onclick="toggleTwitch()">Conectar</button>
+        </div>
+
+        <div class="platform-row">
+            <span class="status-dot" id="dot-tiktok"></span>
+            <span class="name">🎵 TikTok Live</span>
+            <input id="in-tiktok" type="text" placeholder="Tu @usuario en vivo">
+            <button id="btn-tiktok" class="btn-connect" onclick="toggleTikTok()">Conectar</button>
+        </div>
+
+        <div class="platform-row">
+            <span class="status-dot" id="dot-youtube_h"></span>
+            <span class="name">🔴 YT Horizontal</span>
+            <input id="in-youtube_h" type="text" placeholder="ID de directo o Streamer.bot">
+            <button id="btn-youtube_h" class="btn-connect" onclick="toggleExternal('youtube_h')">Activar</button>
+        </div>
+
+        <div class="platform-row">
+            <span class="status-dot" id="dot-youtube_v"></span>
+            <span class="name">📱 YT Vertical</span>
+            <input id="in-youtube_v" type="text" placeholder="ID de directo o Streamer.bot">
+            <button id="btn-youtube_v" class="btn-connect" onclick="toggleExternal('youtube_v')">Activar</button>
+        </div>
+
+        <div class="platform-row">
+            <span class="status-dot" id="dot-kick"></span>
+            <span class="name">🟢 Kick</span>
+            <input id="in-kick" type="text" placeholder="Tu canal de Kick">
+            <button id="btn-kick" class="btn-connect" onclick="toggleExternal('kick')">Activar</button>
+        </div>
+    </div>
+
+    <!-- 2. RULETA -->
+    <div class="card">
+        <h2>🎡 Personalizar y Probar Ruleta</h2>
+        <label for="wheel-cmd" style="font-size: 13px; color: #ccc;">Comando para girar la ruleta desde el chat (ej. !ruleta, !suerte, !girar):</label>
+        <input id="wheel-cmd" class="full" value="!ruleta" placeholder="!ruleta">
+        <div id="wheel-list"></div>
+        <button class="btn-secondary full" onclick="addWheelOption()">+ Agregar premio</button>
+        <button class="full" onclick="saveWheel()">Guardar premios y comando</button>
+        <hr style="border-color: #333; margin: 16px 0;">
+        <input id="spin-user" class="full" value="Ana" placeholder="Usuario de prueba">
+        <button class="full" style="background:#f77f00;" onclick="testSpin()">Girar Ruleta en OBS</button>
+    </div>
+
+    <!-- 3. PRUEBAS RÁPIDAS -->
+    <div class="card">
+        <h2>💬 Probar Chat Unificado</h2>
+        <select id="platform" class="full">
+            <option value="twitch">Twitch</option>
+            <option value="youtube_h">YouTube Horizontal (16:9)</option>
+            <option value="youtube_v">YouTube Vertical (9:16)</option>
+            <option value="tiktok">TikTok</option>
+            <option value="kick">Kick</option>
+        </select>
+        <input id="chat-user" class="full" value="EspectadorPro" placeholder="Usuario">
+        <input id="chat-msg" class="full" value="¡Hola desde el stream unificado!" placeholder="Mensaje">
+        <button class="full" onclick="sendChat()">Enviar Mensaje de Prueba</button>
+    </div>
+
+    <div class="card">
+        <h2>🔔 Probar Alerta (Simula Streamer.bot / Haunter)</h2>
+        <input id="alert-user" class="full" value="Carlos" placeholder="Usuario que canjeó">
+        <input id="alert-reward" class="full" value="Tomar Agua" placeholder="Recompensa de Puntos de Canal">
+        <input id="alert-msg" class="full" value="¡No te olvides de hidratarte!" placeholder="Mensaje opcional">
+        <button class="full" onclick="sendAlert()">Disparar Alerta en OBS</button>
+    </div>
+
+    <!-- 4. URLS -->
+    <div class="card">
+        <h2>🔗 URLs para OBS y Streamer.bot</h2>
+        <p>Chat Vertical (Todas): <code>http://localhost:3000/chat.html?layout=vertical</code></p>
+        <p>Chat Horizontal (1 fila): <code>http://localhost:3000/chat.html?layout=horizontal</code></p>
+        <p>Solo YouTube Dual: <code>http://localhost:3000/chat.html?layout=vertical&platforms=youtube_h,youtube_v</code></p>
+        <p>Alertas: <code>http://localhost:3000/alerts.html</code></p>
+        <p>Ruleta: <code>http://localhost:3000/wheel.html</code></p>
+        <p>Webhook Alerta (Streamer.bot): <code>http://localhost:3000/api/alert?user=%user%&reward=MiCanje</code></p>
+        <p>Webhook Ruleta (Streamer.bot): <code>http://localhost:3000/api/wheel/spin?user=%user%&platform=youtube_h</code></p>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        let currentOptions = [];
+        let statusState = {};
+
+        // --- CONEXIONES ---
+        function toggleTwitch() {
+            if (statusState.twitch?.connected) {
+                socket.emit('disconnect_twitch');
+            } else {
+                const ch = document.getElementById('in-twitch').value.trim();
+                if (!ch) return alert('Escribe tu usuario de Twitch.');
+                socket.emit('connect_twitch', ch);
+            }
+        }
+
+        function toggleTikTok() {
+            if (statusState.tiktok?.connected) {
+                socket.emit('disconnect_tiktok');
+            } else {
+                const user = document.getElementById('in-tiktok').value.trim();
+                if (!user) return alert('Escribe tu usuario de TikTok.');
+                socket.emit('connect_tiktok', user);
+            }
+        }
+
+        function toggleExternal(platform) {
+            const isConnected = !!statusState[platform]?.connected;
+            const channel = document.getElementById(`in-${platform}`).value.trim();
+            socket.emit('toggle_external_platform', {
+                platform,
+                channel,
+                connected: !isConnected
+            });
+        }
+
+        socket.on('connections_status', (state) => {
+            statusState = state;
+            ['twitch', 'tiktok', 'youtube_h', 'youtube_v', 'kick'].forEach((p) => {
+                const dot = document.getElementById(`dot-${p}`);
+                const btn = document.getElementById(`btn-${p}`);
+                const input = document.getElementById(`in-${p}`);
+                const isOn = !!state[p]?.connected;
+
+                dot.className = isOn ? 'status-dot on' : 'status-dot';
+                btn.className = isOn ? 'btn-disconnect' : 'btn-connect';
+                btn.textContent = isOn ? 'Desconectar' : (p === 'twitch' || p === 'tiktok' ? 'Conectar' : 'Activar');
+                if (isOn && state[p]?.channel && !input.value) {
+                    input.value = state[p].channel;
+                }
+            });
+        });
+
+        // --- RULETA ---
+        function renderWheelList() {
+            const list = document.getElementById('wheel-list');
+            list.innerHTML = '';
+            currentOptions.forEach((opt, i) => {
+                const row = document.createElement('div');
+                row.className = 'wheel-row';
+                row.innerHTML = `
+                    <input type="text" value="${opt.text}" onchange="currentOptions[${i}].text = this.value">
+                    <input type="color" value="${opt.color}" onchange="currentOptions[${i}].color = this.value">
+                    <button class="btn-danger" onclick="removeWheelOption(${i})">X</button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addWheelOption() {
+            currentOptions.push({ text: 'Nuevo premio', color: '#4cc9f0' });
+            renderWheelList();
+        }
+
+        function removeWheelOption(index) {
+            if (currentOptions.length <= 2) return alert('La ruleta necesita al menos 2 opciones.');
+            currentOptions.splice(index, 1);
+            renderWheelList();
+        }
+
+        function saveWheel() {
+            const cmd = document.getElementById('wheel-cmd').value.trim() || '!ruleta';
+            socket.emit('update_wheel_config', currentOptions);
+            socket.emit('update_wheel_command', cmd);
+            alert(`¡Ruleta y comando (${cmd}) actualizados!`);
+        }
+
+        function testSpin() {
+            const cmd = document.getElementById('wheel-cmd').value.trim() || '!ruleta';
+            socket.emit('test_spin', {
+                user: document.getElementById('spin-user').value || 'Espectador',
+                command: cmd,
+                platform: 'youtube_h'
+            });
+        }
+
+        socket.on('wheel_config', (opts) => {
+            currentOptions = opts;
+            renderWheelList();
+        });
+
+        socket.on('wheel_command', (cmd) => {
+            document.getElementById('wheel-cmd').value = cmd;
+        });
+
+        // --- PRUEBAS ---
+        function sendChat() {
+            socket.emit('test_chat', {
+                platform: document.getElementById('platform').value,
+                user: document.getElementById('chat-user').value,
+                message: document.getElementById('chat-msg').value,
+                color: '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')
+            });
+        }
+
+        function sendAlert() {
+            socket.emit('test_alert', {
+                user: document.getElementById('alert-user').value,
+                reward: document.getElementById('alert-reward').value,
+                message: document.getElementById('alert-msg').value,
+                image: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif',
+                duration: 5000
+            });
+        }
+    </script>
+</body>
+</html>
